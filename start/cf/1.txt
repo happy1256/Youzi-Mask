@@ -1,0 +1,83 @@
+🕵️ 具体的环境检测与绕过方案
+1. 脚本完整性检测 (自校验 Hash)
+检测位置：ia() 函数内部。
+检测原理：脚本通过 document.querySelector('script[src*="ctct_bundle"]') 获取自己的 URL，然后用 fetch(url).text() 获取源码文本。接着计算源码的长度(size)和 MD5 哈希值，与服务端下发的预期值作对比。
+为何触发：你为了补环境，把混淆代码格式化了，或者在本地改了文件内容，导致长度和 Hash 变化。
+绕过方法：
+方法A（推荐）：Hook fetch，当请求这个 js 文件时，返回线上未格式化的原始文本，而不是你本地改过的文本。
+方法B：在补环境中伪造 document.querySelector('script[src*="ctct_bundle"]')，让它指向一个固定的包含原版代码的 URL。
+
+
+
+2. WebDriver 与自动化工具检测 (ma 类 和 jb 类)
+检测原理：
+检查 window 和 document 下是否有 __webdriver_evaluate, _Selenium_IDE_Recorder, __puppeteer, __playwright 等全局变量。
+检查 navigator.webdriver 是否为 true。
+检查 new Error().stack 错误栈中是否包含 puppeteer, evaluation_script 等自动化特征。
+绕过方法：
+删除相关的全局变量。
+使用 Proxy 代理或 Object.defineProperty 强制将 navigator.webdriver 设为 undefined。
+清理 Error.prepareStackTrace，隐藏调用栈中的特定字符串。
+
+
+
+3. Iframe 沙箱逃逸检测（补环境的头号杀手）
+检测位置：jb.prototype.detectIframeRealm
+检测原理：动态创建一个 <iframe> 并插入到 document 中。然后提取 iframe.contentWindow 内部的对象，将它的原生方法和当前窗口的方法进行比对。
+code
+JavaScript
+// 伪代码逻辑
+var iframe = document.createElement("iframe");
+document.documentElement.appendChild(iframe);
+var iframeWindow = iframe.contentWindow;
+// 对比子窗口和父窗口的原生toString方法
+iframeWindow.Function.prototype.toString === window.Function.prototype.toString
+为何触发：大部分 Proxy 补环境框架只代理了当前 window，一旦脚本创建了 iframe，拿到的 contentWindow 是一个干净的 Node.js/JSDOM 环境，立刻原形毕露。
+绕过方法：
+Hook document.createElement：当创建 iframe 时，返回一个 Proxy 代理的对象，拦截对 contentWindow 的访问，让它返回你已经补好的主 window（或者为 iframe 重新实例化一套完美的补环境沙箱）。
+
+
+
+4. Native 原生函数 Hook 检测 (Fa 函数)
+检测位置：detectPrototypeHooks 和 Fa() 函数。
+检测原理：检查核心方法（如 Function.prototype.toString, addEventListener, XMLHttpRequest.prototype.open, performance.now）是否是原生代码。
+code
+JavaScript
+function Fa(c) {
+    return Function.prototype.toString.call(c).includes("[native code]");
+}
+为何触发：你在补环境时，重写了 addEventListener 等方法，但没有伪装它们的 toString() 返回值。
+绕过方法：
+提供完美的 toString 保护。凡是你重写的方法，都要挂载一个伪造的 toString。
+code
+JavaScript
+const _toString = Function.prototype.toString;
+Function.prototype.toString = function() {
+    if (this === yourHookedFunction) return "function addEventListener() { [native code] }";
+    return _toString.call(this);
+};
+
+
+
+5. 浏览器特征与版本一致性检测 (gb 类 和 lb 类)
+检测原理：
+根据你的 navigator.userAgent 提取出浏览器内核（如 Blink / Chrome）。
+脚本内置了一个庞大的 API 列表（代码里的 fb 对象），强制检查你的 navigator 对象是否拥有对应的属性（如 navigator.bluetooth, navigator.usb, navigator.locks 等上百个属性）。
+高级版本校验：如果你声明自己是 Chrome 122，脚本会检测你的环境中是否有 ArrayBuffer.prototype.resizable、scheduler.yield 等高版本才有的特性。
+为何触发：你只改了 User-Agent，但没有补齐对应浏览器版本的原型链和属性。
+绕过方法：
+不要用残缺的环境。找一个真实的 Chrome 浏览器，遍历 navigator 的所有属性名，在你的补环境框架中把这些属性全补上。
+如果是 Node.js 补环境，确保 ArrayBuffer 等底层对象与你宣称的浏览器版本行为一致。
+
+
+
+6. 显卡与渲染检测 (WebGL - nb 函数)
+检测原理：创建 Canvas WebGL 上下文，读取 WEBGL_debug_renderer_info。如果发现 SwiftShader, llvmpipe, VMware 等，就判定为无头浏览器或服务器环境。
+绕过方法：
+Hook WebGLRenderingContext.prototype.getParameter，当参数是 37446 (UNMASKED_RENDERER_WEBGL) 时，返回正常的显卡名称，例如 "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0, D3D11)"。
+
+
+
+7. 扫描抓包工具 (isBurpAsync, isYakit)
+检测原理：尝试加载 http://burp/favicon.ico 或 http://mitm/static/yakit-logo.png 的图片。如果加载成功，说明用户正在开启这些代理工具。
+绕过方法：在你的 Image 或 fetch 补环境中，拦截对 http://burp/ 和 http://mitm/ 的请求，强制触发 onerror。

@@ -1,0 +1,24 @@
+{
+  "name": "youzi-spider-env",
+  "version": "1.0.0",
+  "description": "Youzi Spider Browser Environment Simulation",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node index.js",
+    "new": "node src/utils/new.js"
+  },
+  "keywords": [
+    "spider",
+    "browser-env",
+    "fingerprint"
+  ],
+  "author": "youzi_spider",
+  "license": "MIT",
+  "dependencies": {
+    "crypto-js": "^4.2.0",
+    "express": "^4.18.2",
+    "jsencrypt": "^3.3.2",
+    "node-fetch": "^2.7.0"
+  }
+}
