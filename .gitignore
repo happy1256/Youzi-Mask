@@ -1,0 +1,70 @@
+# Dependencies
+node_modules/
+
+# Runtime logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Runtime cache and temporary files
+.cache/
+tmp/
+temp/
+*.tmp
+*.temp
+
+# Build outputs
+dist/
+build/
+coverage/
+.nyc_output/
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Local site runtime data
+start/**/1.txt
+start/**/cookies.json
+start/**/cookie.json
+start/**/localStorage.json
+start/**/sessionStorage.json
+start/**/storage.json
+start/**/runtime_cache.json
+start/**/cache.json
+start/**/logs/
+
+# Python cache from call examples
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Cursor local metadata
+.cursor-local-assistant-v2/
+
+# Native binary build artifacts
+*.node.tmp
+*.dll
+*.so
+*.dylib
+*.exe
